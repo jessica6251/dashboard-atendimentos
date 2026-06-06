@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard de Atendimentos — BI Executivo</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --brand:#1A56DB;--brand-light:#EBF2FF;--brand-dark:#1040A8;
+  --surface:#FFFFFF;--surface2:#F7F8FA;--surface3:#EEF0F4;
+  --border:#E3E6EC;--text1:#111827;--text2:#4B5563;--text3:#9CA3AF;
+  --green:#059669;--green-bg:#ECFDF5;--red:#DC2626;--red-bg:#FEF2F2;
+  --amber:#D97706;--amber-bg:#FFFBEB;
+  --radius:10px;--radius-lg:16px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+  --shadow-md:0 4px 12px rgba(0,0,0,.09);
+}
+body{font-family:'DM Sans',sans-serif;background:var(--surface2);color:var(--text1);min-height:100vh;font-size:15px;line-height:1.6;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.topbar-brand{display:flex;align-items:center;gap:10px;}
+.topbar-logo{width:32px;height:32px;background:var(--brand);border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.topbar-logo svg{width:18px;height:18px;fill:white;}
+.topbar-title{font-family:'DM Serif Display',serif;font-size:17px;color:var(--text1);}
+.topbar-meta{font-size:12px;color:var(--text3);}
+.topbar-badge{background:var(--brand-light);color:var(--brand);font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px;letter-spacing:.03em;}
+.main{max-width:1100px;margin:0 auto;padding:28px 24px;display:flex;flex-direction:column;gap:20px;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:18px 20px;box-shadow:var(--shadow);transition:box-shadow .2s;}
+.kpi-card:hover{box-shadow:var(--shadow-md);}
+.kpi-icon{width:36px;height:36px;border-radius:8px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;}
+.kpi-icon svg{width:18px;height:18px;}
+.kpi-num{font-size:28px;font-weight:600;color:var(--text1);line-height:1;}
+.kpi-name{font-size:12px;color:var(--text3);margin-top:5px;text-transform:uppercase;letter-spacing:.04em;}
+.kpi-sub{font-size:12px;color:var(--text2);margin-top:4px;}
+.kpi-delta{font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:10px;margin-top:6px;}
+.delta-up{background:var(--green-bg);color:var(--green);}
+.delta-warn{background:var(--amber-bg);color:var(--amber);}
+.delta-red{background:var(--red-bg);color:var(--red);}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:22px 24px;box-shadow:var(--shadow);}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+.card-title{font-size:14px;font-weight:600;color:var(--text1);}
+.card-sub{font-size:12px;color:var(--text3);}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.rank-item{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--border);}
+.rank-item:last-child{border:none;}
+.rank-n{font-size:11px;font-weight:600;color:var(--text3);width:18px;text-align:right;}
+.rank-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.rank-label{font-size:14px;color:var(--text1);flex:1;}
+.rank-bar-track{flex:1;height:5px;background:var(--surface3);border-radius:3px;overflow:hidden;}
+.rank-bar-fill{height:100%;border-radius:3px;}
+.rank-qty{font-size:13px;font-weight:600;color:var(--text1);min-width:24px;text-align:right;}
+.rank-pct{font-size:11px;color:var(--text3);min-width:38px;text-align:right;}
+.legend-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.legend-item{font-size:11px;display:flex;align-items:center;gap:4px;color:var(--text2);}
+.legend-dot{width:8px;height:8px;border-radius:2px;display:inline-block;}
+.footer{text-align:center;padding:24px;font-size:12px;color:var(--text3);}
+@media(max-width:900px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr);}
+  .charts-row{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="topbar-logo">
+      <svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zm-11 11h7v7H3zm11 4h2v-2h-2zm4-4h-4v2h2v2h2zm-2 4h2v2h-2z"/></svg>
+    </div>
+    <div>
+      <div class="topbar-title">BI Executivo — Atendimentos</div>
+      <div class="topbar-meta">Período: Fev – Mai 2026</div>
+    </div>
+  </div>
+  <span class="topbar-badge">113 atendimentos analisados</span>
+</header>
+
+<main class="main">
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:#EBF2FF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1A56DB" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+      </div>
+      <div class="kpi-num">113</div>
+      <div class="kpi-name">Total de atendimentos</div>
+      <div class="kpi-delta delta-up">▲ +352% em Mai</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:#ECFDF5">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      </div>
+      <div class="kpi-num">92</div>
+      <div class="kpi-name">Classificados</div>
+      <div class="kpi-delta delta-warn">⚠ 21 sem categoria</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:#FEF2F2">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="kpi-num">64</div>
+      <div class="kpi-name">Urgentes</div>
+      <div class="kpi-delta delta-red">57% do total</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:#EBF2FF">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1A56DB" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      </div>
+      <div class="kpi-num">5</div>
+      <div class="kpi-name">Colaboradores</div>
+      <div class="kpi-sub">Luana lidera com 42%</div>
+    </div>
+  </div>
+
+  <div class="charts-row">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Distribuição por categoria</div>
+          <div class="card-sub">Indicador 1 — 92 classificados</div>
+        </div>
+      </div>
+      <div style="position:relative;height:220px;">
+        <canvas id="pieChart" role="img" aria-label="Distribuição por categoria"></canvas>
+      </div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-dot" style="background:#1A56DB"></span>Orientação 28%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#DC2626"></span>Bug 23%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#059669"></span>Config 22%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#7C3AED"></span>Desenv 9%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#6B7280"></span>Outros 18%</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Criticidade dos chamados</div>
+          <div class="card-sub">Distribuição por nível</div>
+        </div>
+      </div>
+      <div style="position:relative;height:220px;">
+        <canvas id="critChart" role="img" aria-label="Criticidade por nível"></canvas>
+      </div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="legend-dot" style="background:#DC2626"></span>Urgente 57%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#1A56DB"></span>Normal 20%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#D97706"></span>Alta 12%</span>
+        <span class="legend-item"><span class="legend-dot" style="background:#059669"></span>Imediata 9%</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Evolução mensal de atendimentos</div>
+        <div class="card-sub">Fev – Mai 2026</div>
+      </div>
+    </div>
+    <div style="position:relative;height:200px;">
+      <canvas id="lineChart" role="img" aria-label="Evolução mensal: Fev 1, Mar 7, Abr 19, Mai 86"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Ranking de categorias</div>
+        <div class="card-sub">Ordenado por volume — base 92 atendimentos classificados</div>
+      </div>
+    </div>
+    <div id="ranking"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <div class="card-title">Top módulos demandados</div>
+        <div class="card-sub">Distribuição por módulo do sistema</div>
+      </div>
+    </div>
+    <div style="position:relative;height:260px;">
+      <canvas id="modChart" role="img" aria-label="Top módulos por volume"></canvas>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">Dashboard de Atendimentos · BI Executivo · Período Fev–Mai 2026 · 113 atendimentos analisados</footer>
+
+<script>
+Chart.defaults.font.family = "'DM Sans', sans-serif";
+Chart.defaults.color = '#9CA3AF';
+
+new Chart(document.getElementById('pieChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Orientação','Bug','Configuração','Desenvolvimento','Custom','Sem Retorno','Reinicio','Melhoria'],
+    datasets:[{data:[26,21,20,8,7,7,2,1],backgroundColor:['#1A56DB','#DC2626','#059669','#7C3AED','#D97706','#6B7280','#EC4899','#0891B2'],borderWidth:2,borderColor:'#FFFFFF'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw} (${(ctx.raw/92*100).toFixed(1)}%)`}}},cutout:'62%'}
+});
+
+new Chart(document.getElementById('critChart'),{
+  type:'doughnut',
+  data:{
+    labels:['Urgente','Normal','Alta','Imediata'],
+    datasets:[{data:[64,23,13,10],backgroundColor:['#DC2626','#1A56DB','#D97706','#059669'],borderWidth:2,borderColor:'#FFFFFF'}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw} (${(ctx.raw/110*100).toFixed(1)}%)`}}},cutout:'62%'}
+});
+
+new Chart(document.getElementById('lineChart'),{
+  type:'line',
+  data:{
+    labels:['Fev/26','Mar/26','Abr/26','Mai/26'],
+    datasets:[{label:'Atendimentos',data:[1,7,19,86],borderColor:'#1A56DB',backgroundColor:'rgba(26,86,219,.08)',borderWidth:2.5,pointRadius:5,pointBackgroundColor:'#1A56DB',tension:.35,fill:true}]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'rgba(0,0,0,.05)'},ticks:{stepSize:20}},x:{grid:{display:false},ticks:{autoSkip:false}}}}
+});
+
+new Chart(document.getElementById('modChart'),{
+  type:'bar',
+  data:{
+    labels:['FDG','Cadastro','FDC/AP','GL','Retidos','Custom','NFE','DCTF','Faturamento','Artefato'],
+    datasets:[{label:'Atendimentos',data:[17,15,12,10,9,6,5,3,3,3],backgroundColor:'#1A56DB',borderRadius:5,borderSkipped:false}]
+  },
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:'rgba(0,0,0,.05)'}},y:{grid:{display:false}}}}
+});
+
+const cats=[
+  {n:'Orientação',q:26,c:'#1A56DB'},{n:'Bug',q:21,c:'#DC2626'},
+  {n:'Configuração',q:20,c:'#059669'},{n:'Desenvolvimento',q:8,c:'#7C3AED'},
+  {n:'Custom',q:7,c:'#D97706'},{n:'Sem Retorno',q:7,c:'#6B7280'},
+  {n:'Reinicio',q:2,c:'#EC4899'},{n:'Melhoria',q:1,c:'#0891B2'},
+];
+const rk=document.getElementById('ranking');
+cats.forEach((c,i)=>{
+  const pct=(c.q/92*100).toFixed(1);
+  const w=Math.round(c.q/26*100);
+  rk.innerHTML+=`<div class="rank-item"><span class="rank-n">${i+1}</span><span class="rank-dot" style="background:${c.c}"></span><span class="rank-label">${c.n}</span><div class="rank-bar-track"><div class="rank-bar-fill" style="width:${w}%;background:${c.c}"></div></div><span class="rank-qty">${c.q}</span><span class="rank-pct">${pct}%</span></div>`;
+});
+</script>
+</body>
+</html>
